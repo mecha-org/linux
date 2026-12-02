@@ -10,6 +10,7 @@
 #include <linux/module.h>
 #include <linux/of.h>
 #include <linux/regulator/consumer.h>
+#include <linux/unaligned.h>
 
 #include <drm/drm_mipi_dsi.h>
 #include <drm/drm_modes.h>
@@ -17,6 +18,16 @@
 #include <drm/drm_panel.h>
 
 #include <video/mipi_display.h>
+
+#define CH13726A_PAGE_SELECT	0xf0
+#define CH13726A_PAGE_DEFAULT	0x50
+#define CH13726A_PAGE_CTM	0x57
+
+#define CH13726A_CTM_CTRL	0x65
+#define   CH13726A_CTM_EN	BIT(1)
+#define CH13726A_CTM_RG		0xeb	/* rows R and G: 6 coefficients */
+#define CH13726A_CTM_B		0xec	/* row B: 3 coefficients */
+#define CH13726A_CTM_SIZE	9
 
 static const struct regulator_bulk_data ch13726a_supplies[] = {
 	{ .supply = "vdd1v2", },
@@ -41,6 +52,13 @@ struct ch13726a_desc {
 
 	const struct drm_display_mode *modes;
 	unsigned int num_modes;
+
+	/*
+	 * Optional 3x3 colour correction matrix, row-major with rows for the
+	 * R, G and B outputs. Each entry is 16-bit sign-magnitude fixed point,
+	 * 0x1000 = 1.0.
+	 */
+	const u16 *ctm;
 };
 
 static inline struct ch13726a_panel *to_ch13726a_panel(struct drm_panel *panel)
@@ -58,11 +76,38 @@ static void ch13726a_reset(struct ch13726a_panel *ctx)
 	usleep_range(10000, 11000);
 }
 
+static void ch13726a_write_ctm(struct mipi_dsi_multi_context *dsi_ctx,
+			       const u16 *ctm)
+{
+	u8 rg[1 + 6 * 2] = { CH13726A_CTM_RG };
+	u8 b[1 + 3 * 2] = { CH13726A_CTM_B };
+	int i;
+
+	for (i = 0; i < 6; i++)
+		put_unaligned_be16(ctm[i], &rg[1 + 2 * i]);
+	for (i = 0; i < 3; i++)
+		put_unaligned_be16(ctm[6 + i], &b[1 + 2 * i]);
+
+	mipi_dsi_generic_write_seq_multi(dsi_ctx, CH13726A_PAGE_SELECT,
+					 CH13726A_PAGE_DEFAULT);
+	mipi_dsi_generic_write_seq_multi(dsi_ctx, CH13726A_CTM_CTRL,
+					 CH13726A_CTM_EN);
+	mipi_dsi_generic_write_seq_multi(dsi_ctx, CH13726A_PAGE_SELECT,
+					 CH13726A_PAGE_CTM);
+	mipi_dsi_generic_write_multi(dsi_ctx, rg, sizeof(rg));
+	mipi_dsi_generic_write_multi(dsi_ctx, b, sizeof(b));
+	mipi_dsi_generic_write_seq_multi(dsi_ctx, CH13726A_PAGE_SELECT,
+					 CH13726A_PAGE_DEFAULT);
+}
+
 static int ch13726a_on(struct ch13726a_panel *ctx)
 {
 	struct mipi_dsi_multi_context dsi_ctx = { .dsi = ctx->dsi };
 
 	ctx->dsi->mode_flags |= MIPI_DSI_MODE_LPM;
+
+	if (ctx->desc->ctm)
+		ch13726a_write_ctm(&dsi_ctx, ctx->desc->ctm);
 
 	mipi_dsi_generic_write_seq_multi(&dsi_ctx, MIPI_DCS_WRITE_CONTROL_DISPLAY, MIPI_DCS_NOP);
 	mipi_dsi_generic_write_seq_multi(&dsi_ctx, MIPI_DCS_EXIT_SLEEP_MODE, MIPI_DCS_NOP);
@@ -177,12 +222,20 @@ static const struct drm_display_mode comet_modes[] = {
 	},
 };
 
+/* Calibrated against a OnePlus 13 in "Natural" mode */
+static const u16 comet_ctm[CH13726A_CTM_SIZE] = {
+	0x0bbe, 0x03ed, 0x0055,		/* R out: 0.734 0.245 0.021 */
+	0x0093, 0x0e2e, 0x004f,		/* G out: 0.036 0.886 0.019 */
+	0x003a, 0x00d0, 0x0e12,		/* B out: 0.014 0.051 0.879 */
+};
+
 static const struct ch13726a_desc comet_desc = {
 	.modes = comet_modes,
 	.num_modes = ARRAY_SIZE(comet_modes),
 	.width_mm = 65,
 	.height_mm = 75,
 	.bpc = 8,
+	.ctm = comet_ctm,
 };
 
 static int ch13726a_get_modes(struct drm_panel *panel,
