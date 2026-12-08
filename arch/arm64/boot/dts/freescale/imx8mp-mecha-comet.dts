@@ -168,7 +168,7 @@
 			label = "Home-Button";
 			linux,input-type = <EV_KEY>;
 			linux,code = <KEY_HOME>;
-			gpios = <&gpio2 11 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpio2 11 GPIO_ACTIVE_LOW>;
 		};
 	};
 
@@ -179,7 +179,7 @@
 			label = "VOL+";
 			linux,input-type = <EV_KEY>;
 			linux,code = <KEY_VOLUMEUP>;
-			gpios = <&gpio2 07 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpio2 07 GPIO_ACTIVE_LOW>;
 		};
 	};
 
@@ -190,7 +190,7 @@
 			label = "VOL-";
 			linux,input-type = <EV_KEY>;
 			linux,code = <KEY_VOLUMEDOWN>;
-			gpios = <&gpio2 8 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpio2 8 GPIO_ACTIVE_LOW>;
 		};
 	};
 
