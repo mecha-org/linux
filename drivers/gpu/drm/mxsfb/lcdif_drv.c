@@ -5,6 +5,7 @@
  * This code is based on drivers/gpu/drm/mxsfb/mxsfb*
  */
 
+#include <linux/aperture.h>
 #include <linux/cleanup.h>
 #include <linux/clk.h>
 #include <linux/dma-mapping.h>
@@ -266,6 +267,13 @@ static int lcdif_probe(struct platform_device *pdev)
 	ret = lcdif_load(drm);
 	if (ret)
 		goto err_free;
+
+	ret = aperture_remove_all_conflicting_devices(lcdif_driver.name);
+	if (ret) {
+		dev_err_probe(&pdev->dev, ret,
+			      "can't kick out existing framebuffers\n");
+		goto err_unload;
+	}
 
 	ret = drm_dev_register(drm, 0);
 	if (ret)
