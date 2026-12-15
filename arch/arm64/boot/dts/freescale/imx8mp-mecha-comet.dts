@@ -252,6 +252,7 @@
 
 &usb3_0 {
 	status = "okay";
+	keep-power-in-suspend;
 };
 
 &usb3_phy0 {
@@ -264,6 +265,7 @@
 
 &usb3_1 {
 	status = "okay";
+	keep-power-in-suspend;
 };
 
 &usb_dwc3_1 {

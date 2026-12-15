@@ -59,6 +59,7 @@ struct dwc3_imx8mp {
 	int				irq;
 	bool				pm_suspended;
 	bool				wakeup_pending;
+	bool				keep_powered;
 };
 
 static void imx8mp_configure_glue(struct dwc3_imx8mp *dwc3_imx)
@@ -271,6 +272,18 @@ static int dwc3_imx8mp_probe(struct platform_device *pdev)
 	if (dwc3->dr_mode == USB_DR_MODE_HOST)
 		pm_runtime_dont_use_autosuspend(dwc3->dev);
 
+	dwc3_imx->keep_powered = device_property_read_bool(dev,
+					"keep-power-in-suspend");
+	if (dwc3_imx->keep_powered) {
+		/*
+		 * Let the dwc3 core keep its context and suspend the PHYs
+		 * instead of calling dwc3_core_exit() in system suspend. The
+		 * glue itself stays non-wakeup, so no USB wakeup gets armed.
+		 */
+		device_set_wakeup_capable(dwc3->dev, true);
+		device_wakeup_enable(dwc3->dev);
+	}
+
 	err = devm_request_threaded_irq(dev, irq, NULL, dwc3_imx8mp_interrupt,
 					IRQF_ONESHOT, dev_name(dev), dwc3_imx);
 	if (err) {
@@ -370,12 +383,25 @@ static int dwc3_imx8mp_pm_suspend(struct device *dev)
 		if (device_is_compatible(dev, "fsl,imx95-dwc3"))
 			device_set_out_band_wakeup(dev);
 
-	} else {
-		clk_disable_unprepare(dwc3_imx->suspend_clk);
-	}
+	} else if (!dwc3_imx->keep_powered) {
+ 		clk_disable_unprepare(dwc3_imx->suspend_clk);
+ 	}
 
 	clk_disable_unprepare(dwc3_imx->hsio_clk);
 	dev_dbg(dev, "dwc3 imx8mp pm suspend.\n");
+	if (dwc3_imx->keep_powered) {
+		struct dwc3 *dwc = platform_get_drvdata(dwc3_imx->dwc3_pdev);
+		/*
+		 * Keep the USB controller and PHY domains powered so xHCI
+		 * retains its context across system suspend and resumes
+		 * without reinitialization.
+		 */
+		device_set_awake_path(dev);
+		if (dwc && dwc->usb2_generic_phy[0])
+			device_set_awake_path(&dwc->usb2_generic_phy[0]->dev);
+		if (dwc && dwc->usb3_generic_phy[0])
+			device_set_awake_path(&dwc->usb3_generic_phy[0]->dev);
+	}
 
 	return ret;
 }
