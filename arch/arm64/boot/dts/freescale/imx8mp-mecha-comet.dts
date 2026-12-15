@@ -24,7 +24,6 @@
 		reg = <0x00000000 0x40000000   0x00000001 0x00000000>;
 	};
 
-
 	native-hdmi-connector {
 		compatible = "hdmi-connector";
 		label = "HDMI OUT";
@@ -129,7 +128,7 @@
 		hdmi-out;
 	};
 
-	usb0_ss_mux: gpio-sbu-mux {
+	usb0_ss_mux: typec-mux-0 {
 		compatible = "ti,tmuxhs4212", "gpio-sbu-mux";
 		select-gpios = <&gpio4 14 GPIO_ACTIVE_LOW>;
 		orientation-switch;
@@ -141,7 +140,7 @@
 		};
 	};
 
-	usb1_ss_mux: gpio-sbu-mux {
+	usb1_ss_mux: typec-mux-1 {
 		compatible = "ti,tmuxhs4212", "gpio-sbu-mux";
 		select-gpios = <&gpio1 22 GPIO_ACTIVE_LOW>;
 		orientation-switch;
@@ -249,7 +248,6 @@
         cpu-supply = <&buck2>;
 };
 
-
 &hdmi_pai {
 	status = "okay";
 };
@@ -341,10 +339,10 @@
        };
 
 	   wifi_rst_3v3 {
-				gpio-hog;
-				gpios = <13 GPIO_ACTIVE_HIGH>;
-				output-high;
-				line-name = "WIFI_RST_3V3";
+		gpio-hog;
+		gpios = <13 GPIO_ACTIVE_HIGH>;
+		output-high;
+		line-name = "WIFI_RST_3V3";
 	};
 };
 
@@ -459,18 +457,14 @@
 	touchscreen@38 {
 		compatible = "focaltech,ft3519", "focaltech,ft3518";
 		reg = <0x38>;
-
 		interrupt-parent = <&gpio4>;
 		interrupts = <5 IRQ_TYPE_EDGE_FALLING>;
 		reset-gpio = <&gpio4 4 GPIO_ACTIVE_LOW>;
 		irq-gpio = <&gpio4 5 GPIO_ACTIVE_LOW>;
-
 		pinctrl-names = "default";
 		pinctrl-0 = <&pinctrl_touch_i2c>;
-
 		touchscreen-size-x = <1080>;
 		touchscreen-size-y = <1240>;
-
 		wakeup-source;
 	};
 };
@@ -488,7 +482,7 @@
 		interrupts = <2 IRQ_TYPE_EDGE_RISING>;
 	};
 
-	vcm: dw9714@0c {
+	vcm: dw9714@c {
 		compatible = "dongwoon,dw9714";
 		reg = <0x0c>;
 	};
@@ -572,7 +566,7 @@
 			ports {
 				#address-cells = <1>;
 				#size-cells = <0>;
-                port@1 {
+               			port@1 {
 					reg = <1>;
 					usb0_sw_ss: endpoint {
 						remote-endpoint = <&usb0_sw_ep>;
@@ -611,7 +605,6 @@
 			};
 		};
 	};
-
 };
 
 &mipi_csi_0 {
@@ -673,14 +666,14 @@
 	        #sound-dai-cells = <0>;
 	        pinctrl-names = "default";
 	        pinctrl-0 = <&pinctrl_sai3>;
-			pinctrl-1 = <&pinctrl_codec>;
+		pinctrl-1 = <&pinctrl_codec>;
 	        compatible = "maxim,max98091";
 	        reg = <0x10>;
 	        clocks = <&audio_blk_ctrl IMX8MP_CLK_AUDIOMIX_SAI3_MCLK1>;
 	        interrupt-parent = <&gpio4>;
 	        interrupts = <15 IRQ_TYPE_LEVEL_LOW>;
 	        clock-names = "mclk";
-			status = "okay";
+		status = "okay";
 	};
 
 	bq27441: fuel-gauge@55 {
@@ -691,20 +684,14 @@
 		bat: battery {
 			compatible = "simple-battery";
 			device-chemistry = "lithium-ion-polymer";
-
-			/* Used by the bq27441 driver */
 			charge-full-design-microamp-hours = <4100000>;
 			energy-full-design-microwatt-hours = <15580000>;
 			voltage-min-design-microvolt = <3000000>;
-
 			voltage-max-design-microvolt = <4300000>;
 			factory-internal-resistance-micro-ohms = <60000>;
-
-			/* Only for a charger driver that reads monitored-battery */
 			constant-charge-voltage-max-microvolt = <4300000>;
 			constant-charge-current-max-microamp = <2050000>;
 			charge-term-current-microamp = <41000>;
-
 			operating-range-celsius = <(-20) 60>;
 			alert-celsius = <0 45>;
 		};
@@ -717,7 +704,6 @@
 	pinctrl-0 = <&pinctrl_i2c5>;
 	status = "okay";
 
-	/* PD controller for USB_PWR */
 	tps25751: typec@21 {
 		compatible = "ti,tps25750";
 		reg = <0x21>, <0x0f>;
@@ -744,33 +730,32 @@
 		#address-cells = <1>;
 		#size-cells = <0>;
 	};
-
 };
 
 &i2c6 {
 	clock-frequency = <400000>;
-    pinctrl-names = "default";
-    pinctrl-0 = <&pinctrl_i2c6>;
-    status = "okay";
+	pinctrl-names = "default";
+	pinctrl-0 = <&pinctrl_i2c6>;
+	status = "okay";
 
-    pca9535:gpio@20 {
-		compatible = "nxp,pca9535";
-		reg = <0x20>;
-		gpio-controller;
-		#gpio-cells = <2>;
-		interrupt-parent = <&gpio4>;
-		interrupts = <28 IRQ_TYPE_LEVEL_LOW>;
-		interrupt-controller;
-		#interrupt-cells = <2>;
-		status = "okay";
+	pca9535:gpio@20 {
+			compatible = "nxp,pca9535";
+			reg = <0x20>;
+			gpio-controller;
+			#gpio-cells = <2>;
+			interrupt-parent = <&gpio4>;
+			interrupts = <28 IRQ_TYPE_LEVEL_LOW>;
+			interrupt-controller;
+			#interrupt-cells = <2>;
+			status = "okay";
 
-		nSleep {
-			gpio-hog;
-			gpios = <10 GPIO_ACTIVE_HIGH>;
-			output-high;
-			line-name = "haptic motor nSleep";
-		};
-    };
+			nSleep {
+				gpio-hog;
+				gpios = <10 GPIO_ACTIVE_HIGH>;
+				output-high;
+				line-name = "haptic motor nSleep";
+			};
+	};
 };
 
 &gpio4 {
@@ -853,13 +838,6 @@
 	pinctrl-2 = <&pinctrl_usdhc1_200mhz>, <&pinctrl_wifi_ctrl>;
 	status = "okay";
 	cd-gpios = <&gpio2 10 GPIO_ACTIVE_LOW>;
-
-	wifi_wake_host {
-		compatible = "nxp,iw61x";
-		interrupt-parent = <&gpio3>;
-		interrupts = <6 IRQ_TYPE_LEVEL_HIGH>;
-		interrupt-names = "host-wake";
-	};
 };
 
 &usdhc2 {
@@ -894,10 +872,6 @@
 	status = "okay";
 };
 
-&lcdif2 {
-        status = "disabled";
-};
-
 &lcdif3 {
         status = "okay";
 
@@ -906,27 +880,17 @@
 };
 
 &mipi_dsi {
+	#address-cells = <1>;
+	#size-cells = <0>;
 	samsung,esc-clock-frequency = <16000000>;
 	status = "okay";
-
-	port {
-		dsi_out: endpoint {
-			remote-endpoint = <&panel_in>;
-		};
-	};
 
 	panel@0 {
 		compatible = "mecha,comet";
 		reg = <0>;
+		pinctrl-names = "default";
 		pinctrl-0 = <&pinctrl_mipi_gpio>;
 		reset-gpios = <&gpio4 9 GPIO_ACTIVE_LOW>;
-		status = "okay";
-
-		port {
-			panel_in: endpoint {
-				remote-endpoint = <&dsi_out>;
-			};
-		};
 	};
 };
 
@@ -964,13 +928,13 @@
 &iomuxc {
 	pinctrl_gpio_mclk: gpiomclkgrp {
 		fsl,pins =
-				/* CSI_1_MCLK */
-				<MX8MP_IOMUXC_GPIO1_IO14__CCM_CLKO1             0x1c4>;
+			/* CSI_1_MCLK */
+			<MX8MP_IOMUXC_GPIO1_IO14__CCM_CLKO1             0x1c4>;
 	};
 
 	pinctrl_gpio5: gpio5grp {
 		fsl,pins =
-				<MX8MP_IOMUXC_NAND_ALE__GPIO3_IO00            0x184>;
+			<MX8MP_IOMUXC_NAND_ALE__GPIO3_IO00            0x184>;
 	};
 
 	pinctrl_i2c1: i2c1grp {
@@ -1174,7 +1138,7 @@
 	pinctrl_usdhc2_cd: usdhc2cdgrp {
 	        fsl,pins =
 	                <MX8MP_IOMUXC_SD2_CD_B__GPIO2_IO12              0x1c4
-					MX8MP_IOMUXC_GPIO1_IO04__GPIO1_IO04             0x10 /* PMIC_USDHC_VSELECT */>;   /* SODIMM 84 */
+			MX8MP_IOMUXC_GPIO1_IO04__GPIO1_IO04             0x10 /* PMIC_USDHC_VSELECT */>;   /* SODIMM 84 */
 	};
 
 	pinctrl_reg_usdhc2_vmmc: regusdhc2vmmcgrp {
