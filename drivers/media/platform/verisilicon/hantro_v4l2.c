@@ -394,6 +394,25 @@ static int hantro_try_fmt(const struct hantro_ctx *ctx,
 
 	pix_mp->field = V4L2_FIELD_NONE;
 
+	/*
+	 * An encoder converts RGB input to Y'CbCr: ycbcr_enc and quantization
+	 * pick the conversion, V4L2's defaults if unset. Only BT.601 and
+	 * BT.709 are supported.
+	 */
+	if (ctx->is_encoder && !coded &&
+	    v4l2_is_format_rgb(v4l2_format_info(fmt->fourcc))) {
+		if (pix_mp->ycbcr_enc == V4L2_YCBCR_ENC_DEFAULT)
+			pix_mp->ycbcr_enc =
+				V4L2_MAP_YCBCR_ENC_DEFAULT(pix_mp->colorspace);
+		if (pix_mp->ycbcr_enc != V4L2_YCBCR_ENC_709)
+			pix_mp->ycbcr_enc = V4L2_YCBCR_ENC_601;
+		if (pix_mp->quantization == V4L2_QUANTIZATION_DEFAULT)
+			pix_mp->quantization =
+				V4L2_MAP_QUANTIZATION_DEFAULT(false,
+							      pix_mp->colorspace,
+							      pix_mp->ycbcr_enc);
+	}
+
 	v4l2_apply_frmsize_constraints(&pix_mp->width, &pix_mp->height,
 				       &vpu_fmt->frmsize);
 
