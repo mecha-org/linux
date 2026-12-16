@@ -543,6 +543,38 @@ hantro_vc8000e_src_plane_addr(struct vb2_buffer *vb, unsigned int plane)
 	       vb->planes[plane].data_offset;
 }
 
+/*
+ * Program the RGB to Y'CbCr conversion. In 1/65536:
+ * Y = A*R + B*G + C*B + offset, Cb = E*B - G*Y, Cr = F*R - H*Y,
+ * where Cb and Cr use Y before the offset is added.
+ */
+static void hantro_vc8000e_set_rgb_to_yuv(struct hantro_vc8000e_regs *regs,
+					  const struct v4l2_pix_format_mplane *fmt)
+{
+	bool bt601 = fmt->ycbcr_enc == V4L2_YCBCR_ENC_601;
+	bool full = fmt->quantization == V4L2_QUANTIZATION_FULL_RANGE;
+	/* Luma weights of red and blue. */
+	u32 kr = bt601 ? 19595 : 13933;
+	u32 kb = bt601 ? 7471 : 4732;
+	u32 kg = 65536 - kr - kb;
+	/* Limited range: luma in 219 steps above 16, chroma in 224. */
+	u32 yscale = full ? 255 : 219;
+	u32 cscale = full ? 255 : 224;
+	/* Cb = (B - Y) / (2 - 2 Kb), Cr = (R - Y) / (2 - 2 Kr). */
+	u32 e = div_u64((u64)cscale << 32, 255 * 2 * (65536 - kb));
+	u32 f = div_u64((u64)cscale << 32, 255 * 2 * (65536 - kr));
+
+	regs->swreg39.rgbcoeffa = kr * yscale / 255;
+	regs->swreg39.rgbcoeffb = kg * yscale / 255;
+	regs->swreg40.rgbcoeffc = kb * yscale / 255;
+	regs->swreg40.rgbcoeffe = e;
+	regs->swreg41.rgbcoefff = f;
+	/* G and H subtract the scaled luma, so undo its scale. */
+	regs->swreg289.rgbcoeffg = e * 255 / yscale;
+	regs->swreg289.rgbcoeffh = f * 255 / yscale;
+	regs->swreg261.rgblumaoffset = full ? 0 : 16;
+}
+
 int hantro_vc8000e_h264_enc_run(struct hantro_ctx *ctx)
 {
 	struct hantro_dev *vpu = ctx->dev;
@@ -598,6 +630,17 @@ int hantro_vc8000e_h264_enc_run(struct hantro_ctx *ctx)
 
 	regs->swreg38.input_format = ctx->vpu_src_fmt->enc_fmt;
 	regs->swreg38.input_rotation = HANTRO_VC8000E_SWREG38_INPUT_ROTATION_0;
+
+	if (ctx->vpu_src_fmt->enc_fmt == HANTRO_VC8000E_ENC_FMT_RGB888) {
+		hantro_vc8000e_set_rgb_to_yuv(regs, src_fmt);
+		/*
+		 * XBGR32 is B, G, R, X in memory; the encoder reads the pixel
+		 * with the first byte in the top bits.
+		 */
+		regs->swreg41.rmaskmsb = 15;
+		regs->swreg41.gmaskmsb = 23;
+		regs->swreg41.bmaskmsb = 31;
+	}
 
 	luma_stride = src_fmt->plane_fmt[0].bytesperline;
 

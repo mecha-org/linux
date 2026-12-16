@@ -310,6 +310,18 @@ static const struct hantro_fmt imx8mp_vc8000e_fmts[] = {
 			.step_height = MB_DIM,
 		},
 	}, {
+		.fourcc = V4L2_PIX_FMT_XBGR32,
+		.codec_mode = HANTRO_MODE_NONE,
+		.enc_fmt = HANTRO_VC8000E_ENC_FMT_RGB888,
+		.frmsize = {
+			.min_width = FMT_MIN_WIDTH,
+			.max_width = FMT_FHD_WIDTH,
+			.step_width = MB_DIM,
+			.min_height = FMT_MIN_HEIGHT,
+			.max_height = FMT_FHD_HEIGHT,
+			.step_height = MB_DIM,
+		},
+	}, {
 		.fourcc = V4L2_PIX_FMT_H264_SLICE,
 		.codec_mode = HANTRO_MODE_H264_ENC,
 		.max_depth = 2,
