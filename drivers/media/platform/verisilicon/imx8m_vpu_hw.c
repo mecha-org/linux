@@ -330,7 +330,11 @@ static const struct hantro_fmt imx8mp_vc8000e_fmts[] = {
 			.max_width = FMT_FHD_WIDTH,
 			.step_width = MB_DIM,
 			.min_height = FMT_MIN_HEIGHT,
-			.max_height = FMT_FHD_HEIGHT,
+			/*
+			 * Unlike the width, the height is not set by the
+			 * core's configuration: it encodes up to 8192 lines.
+			 */
+			.max_height = 8192,
 			.step_height = MB_DIM,
 		},
 	},
