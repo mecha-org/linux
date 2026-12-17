@@ -37,6 +37,7 @@
 #define DW100_MAX_H		3072u
 #define DW100_ALIGN_W		3
 #define DW100_ALIGN_H		3
+#define DW100_ALIGN_W_SP	4
 
 #define DW100_BLOCK_SIZE	16
 
@@ -755,6 +756,14 @@ static int dw100_enum_framesizes(struct file *file, void *priv,
 	fsize->type = V4L2_FRMSIZE_TYPE_STEPWISE;
 	fsize->stepwise = dw100_frmsize_stepwise;
 
+	/*
+	 * The DW100 requires each input line to start on a 16-byte boundary.
+	 * semi-planar formats have a line stride equal to the width, which
+	 * has to be a multiple of 16.
+	 */
+	if (fmt->reg_format != DW100_DEWARP_CTRL_FORMAT_YUV422_PACKED)
+		fsize->stepwise.step_width = 1UL << DW100_ALIGN_W_SP;
+
 	return 0;
 }
 
@@ -773,6 +782,7 @@ static int dw100_g_fmt_vid(struct file *file, void *priv, struct v4l2_format *f)
 static int dw100_try_fmt(struct file *file, struct v4l2_format *f)
 {
 	struct dw100_ctx *ctx = dw100_file2ctx(file);
+	struct v4l2_frmsize_stepwise stepwise = dw100_frmsize_stepwise;
 	struct v4l2_pix_format_mplane *pix = &f->fmt.pix_mp;
 	const struct dw100_fmt *fmt;
 
@@ -782,8 +792,11 @@ static int dw100_try_fmt(struct file *file, struct v4l2_format *f)
 		pix->pixelformat = fmt->fourcc;
 	}
 
-	v4l2_apply_frmsize_constraints(&pix->width, &pix->height,
-				       &dw100_frmsize_stepwise);
+	/* semi-planar formats require a 16-pixel width alignment. */
+	if (fmt->reg_format != DW100_DEWARP_CTRL_FORMAT_YUV422_PACKED)
+		stepwise.step_width = 1UL << DW100_ALIGN_W_SP;
+
+	v4l2_apply_frmsize_constraints(&pix->width, &pix->height, &stepwise);
 
 	v4l2_fill_pixfmt_mp(pix, fmt->fourcc, pix->width, pix->height);
 
