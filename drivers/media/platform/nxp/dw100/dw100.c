@@ -34,7 +34,7 @@
 #define DW100_MIN_W		176u
 #define DW100_MIN_H		144u
 #define DW100_MAX_W		4096u
-#define DW100_MAX_H		3072u
+#define DW100_MAX_H		3280u
 #define DW100_ALIGN_W		3
 #define DW100_ALIGN_H		3
 #define DW100_ALIGN_W_SP	4
