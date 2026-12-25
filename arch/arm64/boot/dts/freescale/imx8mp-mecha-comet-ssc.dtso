@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR MIT)
+/*
+ * Spread spectrum clocking for the DRAM and video PLLs
+ */
+
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/clock/clock.h>
+#include <dt-bindings/clock/imx8mp-clock.h>
+
+&clk {
+	assigned-clocks = <&clk IMX8MP_CLK_A53_SRC>,
+			  <&clk IMX8MP_CLK_A53_CORE>,
+			  <&clk IMX8MP_CLK_NOC>,
+			  <&clk IMX8MP_CLK_NOC_IO>,
+			  <&clk IMX8MP_CLK_GIC>,
+			  <&clk IMX8MP_DRAM_PLL>;
+	assigned-clock-sscs = <0 0 0>, <0 0 0>, <0 0 0>,
+			      <0 0 0>, <0 0 0>,
+			      <31250 50 CLK_SSC_DOWN_SPREAD>;
+};
+
+&media_blk_ctrl {
+	assigned-clock-sscs = <0 0 0>, <0 0 0>, <0 0 0>,
+			      <0 0 0>, <0 0 0>,
+			      <31250 50 CLK_SSC_CENTER_SPREAD>;
+};
