@@ -12,6 +12,6 @@ config WLAN_VENDOR_NXP
 
 if WLAN_VENDOR_NXP
 
-source "drivers/net/wireless/nxp/nxpwifi/Kconfig"
+source "drivers/net/wireless/nxp/mwifiex/Kconfig"
 
 endif # WLAN_VENDOR_NXP
