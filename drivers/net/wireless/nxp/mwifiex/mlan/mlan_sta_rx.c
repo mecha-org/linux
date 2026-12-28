@@ -772,10 +772,12 @@ mlan_status wlan_ops_sta_process_rx_packet(t_void *adapter, pmlan_buffer pmbuf)
 	    prx_pd->rx_pkt_offset < Rx_PD_SIZEOF(pmadapter) ||
 	    ((t_u32)prx_pd->rx_pkt_offset + sizeof(RxPacketHdr_t)) >
 		    (t_u32)pmbuf->data_len) {
-		PRINTM(MERROR,
-		       "Wrong rx packet: len=%d, rx_pkt_offset=%d, rx_pkt_length=%d\n",
-		       pmbuf->data_len, prx_pd->rx_pkt_offset,
-		       prx_pd->rx_pkt_length);
+		/* Floods the log: also hit by header-only frames (no payload)
+		 * PRINTM(MERROR,
+		 *	  "Wrong rx packet: len=%d, rx_pkt_offset=%d, rx_pkt_length=%d\n",
+		 *	  pmbuf->data_len, prx_pd->rx_pkt_offset,
+		 *	  prx_pd->rx_pkt_length);
+		 */
 		pmbuf->status_code = MLAN_ERROR_PKT_SIZE_INVALID;
 		ret = MLAN_STATUS_FAILURE;
 		pmadapter->ops.data_complete(pmadapter, pmbuf, ret);
