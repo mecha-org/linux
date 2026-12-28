@@ -5,6 +5,7 @@
 
 /dts-v1/;
 
+#include <dt-bindings/leds/common.h>
 #include <dt-bindings/phy/phy-imx8-pcie.h>
 #include <dt-bindings/pwm/pwm.h>
 #include <dt-bindings/usb/pd.h>
@@ -139,6 +140,33 @@
 		pwm-names = "enable";
 		status = "okay";
     	};
+
+	leds {
+		compatible = "gpio-leds";
+		pinctrl-names = "default";
+		pinctrl-0 = <&pinctrl_leds>;
+
+		led-red {
+			color = <LED_COLOR_ID_RED>;
+			function = LED_FUNCTION_STATUS;
+			gpios = <&gpio5 3 GPIO_ACTIVE_LOW>;
+			default-state = "off";
+		};
+
+		led-green {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_STATUS;
+			gpios = <&gpio5 4 GPIO_ACTIVE_LOW>;
+			default-state = "off";
+		};
+
+		led-blue {
+			color = <LED_COLOR_ID_BLUE>;
+			function = LED_FUNCTION_STATUS;
+			gpios = <&gpio5 5 GPIO_ACTIVE_LOW>;
+			default-state = "off";
+		};
+	};
 
 	home-button {
 		compatible = "gpio-keys";
@@ -1133,6 +1161,14 @@
 		fsl,pins = <
 			MX8MP_IOMUXC_SAI1_RXD2__GPIO4_IO04		0x184
 			MX8MP_IOMUXC_SAI1_RXD3__GPIO4_IO05		0x184
+		>;
+	};
+
+	pinctrl_leds: ledsgrp {
+		fsl,pins = <
+			MX8MP_IOMUXC_SPDIF_TX__GPIO5_IO03		0x140
+			MX8MP_IOMUXC_SPDIF_RX__GPIO5_IO04		0x140
+			MX8MP_IOMUXC_SPDIF_EXT_CLK__GPIO5_IO05		0x140
 		>;
 	};
 
