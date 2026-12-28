@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later OR MIT
 /*
- * Copyright 2025 Silicon Signals Pvt Ltd
+ * Copyright 2026 Mecha Systems Pvt Ltd
  */
 
 /dts-v1/;
@@ -24,18 +24,6 @@
 		reg = <0x00000000 0x40000000   0x00000001 0x00000000>;
 	};
 
-	native-hdmi-connector {
-		compatible = "hdmi-connector";
-		label = "HDMI OUT";
-		type = "c";
-
-		port {
-			hdmi_in: endpoint {
-				remote-endpoint = <&hdmi_tx_out>;
-			};
-		};
-	};
-
 	reg_usdhc2_vmmc: regulator-usdhc2 {
 		compatible = "regulator-fixed";
 		pinctrl-names = "default";
@@ -56,6 +44,18 @@
 		gpios-states = <1>;
 		states = <3300000 0
 			 1800000 1>;
+	};
+
+	reg_m2_3v3: regulator-m2-3v3 {
+		compatible = "regulator-fixed";
+		pinctrl-names = "default";
+		pinctrl-0 = <&pinctrl_m2_pwr>;
+		regulator-name = "M2_3V3";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		gpio = <&gpio4 6 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		regulator-always-on;
 	};
 
 	sound-max98090 {
@@ -121,13 +121,6 @@
 	        };
 	};
 
-	sound-hdmi {
-		compatible = "fsl,imx-audio-hdmi";
-		model = "audio-hdmi";
-		audio-cpu = <&aud2htx>;
-		hdmi-out;
-	};
-
 	usb0_ss_mux: typec-mux-0 {
 		compatible = "ti,tmuxhs4212", "gpio-sbu-mux";
 		select-gpios = <&gpio4 14 GPIO_ACTIVE_LOW>;
@@ -140,23 +133,10 @@
 		};
 	};
 
-	usb1_ss_mux: typec-mux-1 {
-		compatible = "ti,tmuxhs4212", "gpio-sbu-mux";
-		select-gpios = <&gpio1 22 GPIO_ACTIVE_LOW>;
-		orientation-switch;
-
-		port {
-			usb1_sw_ep: endpoint {
-				remote-endpoint = <&usb1_sw_ss>;
-			};
-		};
-	};
-
 	haptic {
 		compatible = "pwm-vibrator";
 		pwms = <&pwm1 0 1000000 0>;
 		pwm-names = "enable";
-		enable-gpios = <&pca9535 15 GPIO_ACTIVE_HIGH>;
 		status = "okay";
     	};
 
@@ -248,32 +228,6 @@
         cpu-supply = <&buck2>;
 };
 
-&hdmi_pai {
-	status = "okay";
-};
-
-&hdmi_pvi {
-	status = "okay";
-};
-
-&hdmi_tx {
-	pinctrl-names = "default";
-	pinctrl-0 = <&pinctrl_hdmi>;
-	status = "okay";
-
-	ports {
-		port@1 {
-			hdmi_tx_out: endpoint {
-				remote-endpoint = <&hdmi_in>;
-			};
-		};
-	};
-};
-
-&hdmi_tx_phy {
-	status = "okay";
-};
-
 &usb3_0 {
 	status = "okay";
 	keep-power-in-suspend;
@@ -297,18 +251,6 @@
 	dr_mode = "host";
 };
 
-&irqsteer_hdmi {
-        status = "okay";
-};
-
-&hdmi_blk_ctrl {
-        status = "okay";
-};
-
-&aud2htx {
-	status = "okay";
-};
-
 &wdog1 {
         pinctrl-names = "default";
 	pinctrl-0 = <&pinctrl_wdog>;
@@ -317,12 +259,8 @@
 };
 
 &gpio1 {
-       lte_reset {
-               gpio-hog;
-               gpios = <16 GPIO_ACTIVE_HIGH>;
-               output-high;
-               line-name = "LTE-RESET";
-       };
+       pinctrl-names = "default";
+       pinctrl-0 = <&pinctrl_modem_disable>;
 
        lte_pwr {
                gpio-hog;
@@ -333,7 +271,7 @@
 
        lte-ap-mode {
                gpio-hog;
-               gpios = <27 GPIO_ACTIVE_HIGH>;
+               gpios = <23 GPIO_ACTIVE_HIGH>;
                output-high;
                line-name = "LTE-AP-DIS";
        };
@@ -343,6 +281,18 @@
 		gpios = <13 GPIO_ACTIVE_HIGH>;
 		output-high;
 		line-name = "WIFI_RST_3V3";
+	};
+};
+
+&gpio3 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&pinctrl_modem_reset>;
+
+	lte_reset {
+		gpio-hog;
+		gpios = <9 GPIO_ACTIVE_HIGH>;
+		output-high;
+		line-name = "LTE-RESET";
 	};
 };
 
@@ -475,11 +425,9 @@
 	pinctrl-0 = <&pinctrl_i2c3>;
 	status = "okay";
 
-	magnetometer@1e {
-		compatible = "st,lis2mdl";
-		reg = <0x1e>;
-		interrupt-parent = <&gpio4>;
-		interrupts = <2 IRQ_TYPE_EDGE_RISING>;
+	magnetometer@30 {
+		compatible = "memsic,mmc5603";
+		reg = <0x30>;
 	};
 
 	vcm: dw9714@c {
@@ -518,11 +466,11 @@
 		};
 	};
 
-	imu: icm42605@69 {
-		compatible = "invensense,icm42605";
+	imu: lsm6ds3@6b {
+		compatible = "st,lsm6ds3";
 		pinctrl-names = "default";
 		pinctrl-0 = <&pinctrl_imu_gpio>;
-		reg = <0x69>;
+		reg = <0x6b>;
 		interrupt-parent = <&gpio4>;
 		interrupts = <22 IRQ_TYPE_EDGE_FALLING>;
 	};
@@ -547,13 +495,14 @@
 		#clock-cells = <0>;
 	};
 
-	tcpc_1: tusb320@60 {
+	tcpc_1: tusb320@61 {
 		compatible = "ti,tusb320";
-		reg = <0x60>;
+		reg = <0x61>;
+		pinctrl-names = "default";
 		pinctrl-0 = <&pinctrl_tusb>;
 		interrupt-parent = <&gpio4>;
 		interrupts = <17 IRQ_TYPE_LEVEL_LOW>;
-		vbus-gpios = <&gpio4 18 GPIO_ACTIVE_HIGH>;
+		vbus-gpios = <&gpio4 12 GPIO_ACTIVE_HIGH>;
 		status = "okay";
 
 		connector {
@@ -570,36 +519,6 @@
 					reg = <1>;
 					usb0_sw_ss: endpoint {
 						remote-endpoint = <&usb0_sw_ep>;
-					};
-				};
-			};
-		};
-	};
-
-	tcpc_2: tusb320@61 {
-		compatible = "ti,tusb320";
-		reg = <0x61>;
-		pinctrl-0 = <&pinctrl_tusb_1>;
-		interrupt-parent = <&gpio1>;
-		interrupts = <7 IRQ_TYPE_LEVEL_LOW>;
-		vbus-gpios = <&gpio4 12 GPIO_ACTIVE_HIGH>;
-		status = "okay";
-
-		connector {
-			compatible = "usb-c-connector";
-			label = "USB-C-Port2";
-			data-role = "dual";
-			power-role = "dual";
-			typec-power-opmode = "default";
-
-			ports {
-				#address-cells = <1>;
-				#size-cells = <0>;
-
-				port@1 {
-					reg = <1>;
-					usb1_sw_ss: endpoint {
-						remote-endpoint = <&usb1_sw_ep>;
 					};
 				};
 			};
@@ -710,8 +629,8 @@
 		reg-names = "main", "patch-address";
 		pinctrl-names = "default";
 		pinctrl-0 = <&pinctrl_typec>;
-		interrupt-parent = <&gpio2>;
-		interrupts = <7 IRQ_TYPE_LEVEL_LOW>;
+		interrupt-parent = <&gpio4>;
+		interrupts = <3 IRQ_TYPE_LEVEL_LOW>;
 		interrupt-names = "irq";
 		firmware-name = "tps25751.bin";
 
@@ -751,7 +670,7 @@
 
 			nSleep {
 				gpio-hog;
-				gpios = <10 GPIO_ACTIVE_HIGH>;
+				gpios = <12 GPIO_ACTIVE_HIGH>;
 				output-high;
 				line-name = "haptic motor nSleep";
 			};
@@ -837,7 +756,7 @@
 	pinctrl-1 = <&pinctrl_usdhc1_100mhz>, <&pinctrl_wifi_ctrl>;
 	pinctrl-2 = <&pinctrl_usdhc1_200mhz>, <&pinctrl_wifi_ctrl>;
 	status = "okay";
-	cd-gpios = <&gpio2 10 GPIO_ACTIVE_LOW>;
+	cd-gpios = <&gpio4 20 GPIO_ACTIVE_LOW>;
 };
 
 &usdhc2 {
@@ -872,13 +791,6 @@
 	status = "okay";
 };
 
-&lcdif3 {
-        status = "okay";
-
-        thres-low  = <1 2>;             /* (FIFO * 1 / 2) */
-        thres-high = <3 4>;             /* (FIFO * 3 / 4) */
-};
-
 &mipi_dsi {
 	#address-cells = <1>;
 	#size-cells = <0>;
@@ -905,6 +817,7 @@
 	pinctrl-names = "default";
 	pinctrl-0 = <&pinctrl_pcie0>;
 	reset-gpio = <&gpio1 24 GPIO_ACTIVE_LOW>;
+	vpcie-supply = <&reg_m2_3v3>;
 	status = "disabled";
 };
 
@@ -1230,13 +1143,6 @@
 	pinctrl_tusb: tusbgrp {
 		fsl,pins = <
 			MX8MP_IOMUXC_SAI1_TXD5__GPIO4_IO17		0x1c4
-			MX8MP_IOMUXC_SAI1_TXD6__GPIO4_IO18		0x1c4
-		>;
-	};
-
-	pinctrl_tusb_1: tusbgrp {
-		fsl,pins = <
-			MX8MP_IOMUXC_GPIO1_IO07__GPIO1_IO07		0x184
 			MX8MP_IOMUXC_SAI1_TXD0__GPIO4_IO12		0x1c4
 		>;
 	};
@@ -1248,24 +1154,34 @@
 	};
 
 	pinctrl_wifi_ctrl: wifictrlgrp {
-        fsl,pins = <
-			MX8MP_IOMUXC_NAND_DATA00__GPIO3_IO06		0x1c4
-			MX8MP_IOMUXC_SD1_RESET_B__GPIO2_IO10		0x1c4
-		>; /* WIFI_WKUP_WLAN */
+		fsl,pins = <
+			MX8MP_IOMUXC_GPIO1_IO06__GPIO1_IO06		0x1c4
+			MX8MP_IOMUXC_GPIO1_IO07__GPIO1_IO07		0x1c4
+			MX8MP_IOMUXC_SAI1_MCLK__GPIO4_IO20		0x80
+		>;
+	};
+
+	pinctrl_m2_pwr: m2pwrgrp {
+		fsl,pins = <
+			MX8MP_IOMUXC_SAI1_RXD4__GPIO4_IO06		0x1c4
+		>;
+	};
+
+	pinctrl_modem_disable: modemdisablegrp {
+		fsl,pins = <
+			MX8MP_IOMUXC_ENET_TXC__GPIO1_IO23		0x1c4
+		>;
+	};
+
+	pinctrl_modem_reset: modemresetgrp {
+		fsl,pins = <
+			MX8MP_IOMUXC_NAND_DATA03__GPIO3_IO09		0x1c4
+		>;
 	};
 
 	pinctrl_wdog: wdoggrp {
 		fsl,pins = <
 			MX8MP_IOMUXC_GPIO1_IO02__WDOG1_WDOG_B		0x166
-		>;
-	};
-
-	pinctrl_hdmi: hdmigrp {
-		fsl,pins = <
-			MX8MP_IOMUXC_HDMI_DDC_SCL__HDMIMIX_HDMI_SCL     0x400001c2
-			MX8MP_IOMUXC_HDMI_DDC_SDA__HDMIMIX_HDMI_SDA     0x400001c2
-			MX8MP_IOMUXC_HDMI_HPD__HDMIMIX_HDMI_HPD         0x40000010
-			MX8MP_IOMUXC_HDMI_CEC__HDMIMIX_HDMI_CEC         0x40000010
 		>;
 	};
 
