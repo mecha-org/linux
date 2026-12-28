@@ -643,6 +643,18 @@
 		};
 	};
 
+	sx9324@28 {
+		compatible = "semtech,sx9324";
+		reg = <0x28>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&pinctrl_sar>;
+		interrupt-parent = <&gpio2>;
+		interrupts = <10 IRQ_TYPE_LEVEL_LOW>;
+		vdd-supply = <&buck5>;
+		svdd-supply = <&buck5>;
+		#io-channel-cells = <1>;
+	};
+
 	ads1015@48 {
 		compatible = "ti,ads1115";
 		reg = <0x48>;
@@ -1121,6 +1133,12 @@
 		fsl,pins = <
 			MX8MP_IOMUXC_SAI1_RXD2__GPIO4_IO04		0x184
 			MX8MP_IOMUXC_SAI1_RXD3__GPIO4_IO05		0x184
+		>;
+	};
+
+	pinctrl_sar: sargrp {
+		fsl,pins = <
+			MX8MP_IOMUXC_SD1_RESET_B__GPIO2_IO10		0x1c4
 		>;
 	};
 
