@@ -3692,8 +3692,9 @@ void wlan_add_fw_cfp_tables(pmlan_private pmpriv, t_u8 *buf, t_u16 buf_left)
 		wlan_free_fw_cfp_tables(pmadapter);
 	}
 	pmadapter->tx_power_table_bg_rows = FW_CFP_TABLE_MAX_ROWS_BG;
-	pmadapter->tx_power_table_bg_cols = FW_CFP_TABLE_MAX_COLS_BG;
-	pmadapter->tx_power_table_a_rows = FW_CFP_TABLE_MAX_ROWS_A;
+	/* Defaults, overridden by TLV_TYPE_POWER_TABLE_ATTR if present */
+	pmadapter->tx_power_table_bg_cols = 17;
+	pmadapter->tx_power_table_a_rows = 39;
 	pmadapter->tx_power_table_a_cols = FW_CFP_TABLE_MAX_COLS_A;
 	tlv_buf = (t_u8 *)buf;
 	tlv_buf_left = buf_left;
