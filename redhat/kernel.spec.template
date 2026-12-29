@@ -2423,8 +2423,14 @@ BuildKernel() {
     %{make} ARCH=$Arch olddefconfig >/dev/null
 
     %{log_msg "Setup build-ids"}
+%if %{with_debuginfo}
     # This ensures build-ids are unique to allow parallel debuginfo
     perl -p -i -e "s/^CONFIG_BUILD_SALT.*/CONFIG_BUILD_SALT=\"%{KVERREL}\"/" .config
+%else
+    # Without debuginfo, leave the release out of the salt. It ends up in
+    # autoconf.h, where a per-build value defeats ccache's direct mode.
+    perl -p -i -e "s/^CONFIG_BUILD_SALT.*/CONFIG_BUILD_SALT=\"%{specversion}.%{_target_cpu}\"/" .config
+%endif
     %{make} ARCH=$Arch KCFLAGS="$KCFLAGS" WITH_GCOV="%{?with_gcov}" %{?_smp_mflags} $MakeTarget %{?sparse_mflags} %{?kernel_mflags}
     if [ $DoModules -eq 1 ]; then
 	%{make} ARCH=$Arch KCFLAGS="$KCFLAGS" WITH_GCOV="%{?with_gcov}" %{?_smp_mflags} modules %{?sparse_mflags} || exit 1
