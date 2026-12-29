@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fedora: [44, 45]
+        fedora: [45]
 
     container:
       image: registry.fedoraproject.org/fedora:${{ matrix.fedora }}
@@ -60,6 +60,14 @@ jobs:
         --without perf --without libperf --without tools --without doc
         --without debuginfo --without debug --without selftests
         --without kernel_abi_stablelists --without kabichk
+      # Kept outside the workspace so it never dirties the git tree. 4G keeps
+      # at least two runs' caches within GitHub's default 10G per-repo limit.
+      CCACHE_DIR: /ccache
+      CCACHE_MAXSIZE: 4G
+      # The container reinstalls gcc every run, so its mtime is meaningless.
+      CCACHE_COMPILERCHECK: content
+      # DISTLOCALVERSION changes the build directory name on every run.
+      CCACHE_NOHASHDIR: "1"
       MECHA_PULP_USERNAME: ${{ secrets.MECHA_PULP_USERNAME }}
       MECHA_PULP_PASSWORD: ${{ secrets.MECHA_PULP_PASSWORD }}
       MECHA_PULP_API_URL: ${{ vars.MECHA_PULP_API_URL }}
@@ -74,7 +82,7 @@ jobs:
           dnf -y install \
             git make gcc flex bison bzip2 rpm-build \
             python3-pyyaml findutils diffutils gawk m4 \
-            perl-interpreter tar xz rsync jq python3
+            perl-interpreter tar xz rsync jq python3 ccache zstd
 
       - name: Checkout code
         uses: actions/checkout@v5
@@ -113,8 +121,20 @@ jobs:
           make DIST="$DIST" VERSION_ON_UPSTREAM="$VERSION_ON_UPSTREAM" MARKER="$MARKER" \
             DISTLOCALVERSION="$DISTLOCALVERSION" NO_CONFIGCHECKS=1 dist-srpm
 
+      - name: Restore ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: /ccache
+          key: ccache-fc${{ matrix.fedora }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ccache-fc${{ matrix.fedora }}-
+
       - name: Rebuild binary RPMs from SRPM
         run: |
+          export PATH="/usr/lib64/ccache:$PATH"
+          export CCACHE_BASEDIR="$(rpm --eval '%{_topdir}')"
+          ccache --zero-stats
+
           mkdir -p dist
           srpm=$(find redhat/rpm/SRPMS -name '*.src.rpm' | head -n1)
           if [ -z "$srpm" ]; then
@@ -124,6 +144,19 @@ jobs:
           rpmbuild --rebuild "$srpm" $WITHOUT_FLAGS \
             --define "_rpmdir $PWD/dist" \
             --define "_srcrpmdir $PWD/dist"
+
+      - name: Show ccache statistics
+        if: ${{ !cancelled() }}
+        run: ccache --show-stats --verbose
+
+      # Saved right after the build, even if it failed, so a retry or a later
+      # publishing failure doesn't throw away the compiled objects.
+      - name: Save ccache
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v4
+        with:
+          path: /ccache
+          key: ccache-fc${{ matrix.fedora }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Upload RPM artifacts
         if: always()
