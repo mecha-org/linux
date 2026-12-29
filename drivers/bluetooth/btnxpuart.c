@@ -2082,3 +2082,4 @@ module_serdev_device_driver(nxp_serdev_driver);
 MODULE_AUTHOR("Neeraj Sanjay Kale <neeraj.sanjaykale@nxp.com>");
 MODULE_DESCRIPTION("NXP Bluetooth Serial driver");
 MODULE_LICENSE("GPL");
+MODULE_FIRMWARE("nxp/" FIRMWARE_IW612);
