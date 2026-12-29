@@ -191,6 +191,14 @@ config DRM_LONTIUM_LT9611UXC
 	  HDMI signals
 	  Please say Y if you have such hardware.
 
+config DRM_LONTIUM_LT1802
+	tristate "Lontium LT1802 Driver"
+	depends on OF
+	select REGMAP_I2C
+	default m
+	help
+		Driver for Lontium LT1802 DP MST bridge
+
 config DRM_LONTIUM_LT8713SX
 	tristate "Lontium LT8713SX DP MST bridge"
 	depends on OF
