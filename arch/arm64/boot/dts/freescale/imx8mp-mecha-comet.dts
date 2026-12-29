@@ -795,8 +795,8 @@
 	pinctrl-0 = <&pinctrl_usdhc1>, <&pinctrl_wifi_ctrl>;
 	pinctrl-1 = <&pinctrl_usdhc1_100mhz>, <&pinctrl_wifi_ctrl>;
 	pinctrl-2 = <&pinctrl_usdhc1_200mhz>, <&pinctrl_wifi_ctrl>;
+	cd-gpios = <&gpio4 20 GPIO_ACTIVE_HIGH>;
 	status = "okay";
-	cd-gpios = <&gpio4 20 GPIO_ACTIVE_LOW>;
 };
 
 &usdhc2 {
