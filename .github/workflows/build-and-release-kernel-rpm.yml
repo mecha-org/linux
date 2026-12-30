@@ -87,7 +87,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v5
         with:
-          fetch-depth: 0
+          # Only HEAD is packaged. With the full history, checkout takes about
+          # 5 minutes and dist-spec writes a 250 MB Patchlist.changelog listing
+          # every upstream commit, because UPSTREAM_BRANCH doesn't exist here.
+          fetch-depth: 1
 
       - name: Configure git
         run: |
@@ -112,6 +115,10 @@ jobs:
           dnf -y install $buildreqs
 
       - name: Build source RPM
+        env:
+          # The SRPM is unpacked again right away and never published, so
+          # favour speed over size for the source tarball.
+          XZ_OPT: "-1"
         run: |
           # NO_CONFIGCHECKS bypasses redhat/configs' strict "every visible
           # Kconfig symbol must be set" gate, which currently fails on
