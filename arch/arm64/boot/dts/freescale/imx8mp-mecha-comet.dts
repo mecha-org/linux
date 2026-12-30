@@ -180,21 +180,21 @@
 		led-red {
 			color = <LED_COLOR_ID_RED>;
 			function = LED_FUNCTION_STATUS;
-			gpios = <&gpio5 3 GPIO_ACTIVE_LOW>;
+			gpios = <&gpio5 3 GPIO_ACTIVE_HIGH>;
 			default-state = "off";
 		};
 
 		led-green {
 			color = <LED_COLOR_ID_GREEN>;
 			function = LED_FUNCTION_STATUS;
-			gpios = <&gpio5 4 GPIO_ACTIVE_LOW>;
+			gpios = <&gpio5 4 GPIO_ACTIVE_HIGH>;
 			default-state = "off";
 		};
 
 		led-blue {
 			color = <LED_COLOR_ID_BLUE>;
 			function = LED_FUNCTION_STATUS;
-			gpios = <&gpio5 5 GPIO_ACTIVE_LOW>;
+			gpios = <&gpio5 5 GPIO_ACTIVE_HIGH>;
 			default-state = "off";
 		};
 	};
