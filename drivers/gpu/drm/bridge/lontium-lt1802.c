@@ -852,3 +852,4 @@ module_i2c_driver(chip_driver);
 MODULE_LICENSE("GPL");
 MODULE_DESCRIPTION("LT1802 driver");
 MODULE_AUTHOR("Tony <syyang@lontium.com>");
+MODULE_FIRMWARE(FW_FILE);
